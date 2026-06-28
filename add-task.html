@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Add Task — TaskFlow</title>
+<meta name="description" content="Add a new task to your TaskFlow list.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page">
+
+  <header class="site-header">
+    <nav class="navbar" aria-label="Primary">
+      <a href="index.html" class="brand" aria-label="TaskFlow home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        TaskFlow
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="add-task.html" aria-current="page">Add Task</a></li>
+        <li><a href="tasks.html">My Tasks</a></li>
+      </ul>
+
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Toggle navigation menu">
+        ☰
+      </button>
+    </nav>
+  </header>
+
+  <main class="layout" id="main-content" style="max-width: 720px;">
+
+    <div class="page-heading">
+      <h1>Add a new task</h1>
+      <p>Give it a name and a priority — you can edit details later from My Tasks.</p>
+    </div>
+
+    <section class="card" aria-labelledby="task-form-heading">
+      <h2 id="task-form-heading" class="visually-hidden">Task details</h2>
+
+      <div class="form-confirm" id="formConfirm" role="status">
+        <span aria-hidden="true">✓</span>
+        <span id="formConfirmText">Task added.</span>
+      </div>
+
+      <form class="task-form" id="taskForm">
+        <div class="field-row">
+          <div class="field field--title">
+            <label for="taskTitle">Task name</label>
+            <input type="text" id="taskTitle" name="taskTitle" placeholder="e.g. Finish wireframe review" required maxlength="80">
+          </div>
+          <div class="field field--priority">
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority" name="taskPriority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="taskNotes">Notes <span style="font-weight:400;">(optional)</span></label>
+          <textarea id="taskNotes" name="taskNotes" placeholder="Add any extra detail..." maxlength="240"></textarea>
+        </div>
+
+        <div class="cta-row">
+          <button type="submit" class="btn btn-primary">Add task</button>
+          <a href="tasks.html" class="btn btn-secondary">Go to My Tasks</a>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>TaskFlow</p>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const taskForm = document.getElementById('taskForm');
+  const taskTitleInput = document.getElementById('taskTitle');
+  const taskPrioritySelect = document.getElementById('taskPriority');
+  const formConfirm = document.getElementById('formConfirm');
+  const formConfirmText = document.getElementById('formConfirmText');
+
+  taskForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const title = taskTitleInput.value.trim();
+    if (!title) return;
+
+    TaskStore.add(title, taskPrioritySelect.value);
+
+    formConfirmText.textContent = `"${title}" was added to your list.`;
+    formConfirm.classList.add('is-visible');
+
+    taskForm.reset();
+    taskPrioritySelect.value = 'medium';
+    taskTitleInput.focus();
+
+    setTimeout(() => formConfirm.classList.remove('is-visible'), 4000);
+  });
+})();
+</script>
+
+</body>
+</html>

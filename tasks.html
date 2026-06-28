@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Tasks — TaskFlow</title>
+<meta name="description" content="View, filter, complete, and delete your tasks in TaskFlow.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page">
+
+  <header class="site-header">
+    <nav class="navbar" aria-label="Primary">
+      <a href="index.html" class="brand" aria-label="TaskFlow home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        TaskFlow
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="add-task.html">Add Task</a></li>
+        <li><a href="tasks.html" aria-current="page">My Tasks</a></li>
+      </ul>
+
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Toggle navigation menu">
+        ☰
+      </button>
+    </nav>
+  </header>
+
+  <main class="layout" id="main-content">
+
+    <div class="page-heading">
+      <h1>My Tasks</h1>
+      <p>Everything on your plate, in one place.</p>
+    </div>
+
+    <section aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading" class="visually-hidden">Task list</h2>
+
+      <div class="filter-bar" role="group" aria-label="Filter tasks">
+        <button class="filter-btn" data-filter="all" aria-pressed="true">All</button>
+        <button class="filter-btn" data-filter="active" aria-pressed="false">Active</button>
+        <button class="filter-btn" data-filter="done" aria-pressed="false">Done</button>
+      </div>
+
+      <ul class="task-list" id="taskList" aria-live="polite"></ul>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>TaskFlow</p>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  let currentFilter = 'all';
+  const taskList = document.getElementById('taskList');
+  const filterButtons = document.querySelectorAll('.filter-btn');
+
+  function render() {
+    const tasks = TaskStore.getAll();
+    const filtered = tasks.filter(t => {
+      if (currentFilter === 'active') return !t.done;
+      if (currentFilter === 'done') return t.done;
+      return true;
+    });
+
+    taskList.innerHTML = '';
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'empty-state';
+      empty.innerHTML = `
+        <strong>Nothing here yet</strong>
+        ${currentFilter === 'all' ? 'Add a task to start building your list.' : 'Try a different filter to see more tasks.'}
+        ${currentFilter === 'all' ? '<div><a href="add-task.html" class="btn btn-primary">+ Add task</a></div>' : ''}
+      `;
+      taskList.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach(task => taskList.appendChild(buildTaskCard(task)));
+  }
+
+  function buildTaskCard(task) {
+    const li = document.createElement('li');
+    li.className = 'task-card' + (task.done ? ' is-done' : '');
+    li.dataset.id = task.id;
+
+    const checkBtn = document.createElement('button');
+    checkBtn.className = 'task-check';
+    checkBtn.type = 'button';
+    checkBtn.setAttribute('aria-label', task.done ? 'Mark as not done' : 'Mark as done');
+    checkBtn.setAttribute('aria-pressed', String(task.done));
+    checkBtn.textContent = task.done ? '✓' : '';
+    checkBtn.addEventListener('click', () => {
+      TaskStore.toggleDone(task.id);
+      render();
+    });
+
+    const body = document.createElement('div');
+    body.className = 'task-body';
+
+    const title = document.createElement('p');
+    title.className = 'task-title';
+    title.textContent = task.title;
+
+    const meta = document.createElement('div');
+    meta.className = 'task-meta';
+    const badge = document.createElement('span');
+    badge.className = `badge badge--${task.priority}`;
+    badge.textContent = task.priority;
+    meta.appendChild(badge);
+
+    const status = document.createElement('span');
+    status.textContent = task.done ? 'Completed' : 'In progress';
+    meta.appendChild(status);
+
+    body.appendChild(title);
+    body.appendChild(meta);
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'task-delete';
+    deleteBtn.type = 'button';
+    deleteBtn.setAttribute('aria-label', `Delete task: ${task.title}`);
+    deleteBtn.textContent = '✕';
+    deleteBtn.addEventListener('click', () => {
+      TaskStore.remove(task.id);
+      render();
+    });
+
+    li.appendChild(checkBtn);
+    li.appendChild(body);
+    li.appendChild(deleteBtn);
+    return li;
+  }
+
+  filterButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentFilter = btn.dataset.filter;
+      filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>

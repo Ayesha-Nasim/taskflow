@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — TaskFlow</title>
+<meta name="description" content="TaskFlow dashboard: track task progress, priority breakdown, and recent activity at a glance.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="page">
+
+  <header class="site-header">
+    <nav class="navbar" aria-label="Primary">
+      <a href="index.html" class="brand" aria-label="TaskFlow home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        TaskFlow
+      </a>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html" aria-current="page">Dashboard</a></li>
+        <li><a href="add-task.html">Add Task</a></li>
+        <li><a href="tasks.html">My Tasks</a></li>
+      </ul>
+
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Toggle navigation menu">
+        ☰
+      </button>
+    </nav>
+  </header>
+
+  <main class="layout" id="main-content">
+
+    <div class="page-heading">
+      <h1>Dashboard</h1>
+      <p>A quick look at how today is going.</p>
+    </div>
+
+    <div class="dashboard-grid">
+
+      <!-- Signature element: progress ring -->
+      <section class="card stats-card" aria-labelledby="stats-heading">
+        <div class="progress-ring-wrap" role="img" aria-label="Task completion progress">
+          <svg width="140" height="140" viewBox="0 0 140 140">
+            <circle class="progress-ring-bg" cx="70" cy="70" r="58"></circle>
+            <circle class="progress-ring-fill" id="progressRing" cx="70" cy="70" r="58"
+                    stroke-dasharray="364.4" stroke-dashoffset="364.4"></circle>
+          </svg>
+          <div class="progress-ring-text">
+            <strong id="progressPercent">0%</strong>
+            <span>complete</span>
+          </div>
+        </div>
+        <div class="stats-summary">
+          <h2 id="stats-heading">Today's Focus</h2>
+          <p id="statsSummary">No tasks yet — add your first one to get started.</p>
+          <div class="cta-row" style="margin-top: 1em;">
+            <a href="add-task.html" class="btn btn-primary">+ Add task</a>
+            <a href="tasks.html" class="btn btn-secondary">View all tasks</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Metric tiles -->
+      <section class="card metric-tiles" aria-label="Task metrics">
+        <div class="metric-tile accent-mocha">
+          <span class="value" id="metricTotal">0</span>
+          <span class="label">Total tasks</span>
+        </div>
+        <div class="metric-tile accent-blue">
+          <span class="value" id="metricActive">0</span>
+          <span class="label">Active</span>
+        </div>
+        <div class="metric-tile accent-success">
+          <span class="value" id="metricDone">0</span>
+          <span class="label">Completed</span>
+        </div>
+        <div class="metric-tile accent-danger">
+          <span class="value" id="metricHigh">0</span>
+          <span class="label">High priority</span>
+        </div>
+      </section>
+
+      <!-- Priority breakdown -->
+      <section class="card priority-card" aria-labelledby="priority-heading">
+        <div class="card-head">
+          <h2 id="priority-heading">Priority breakdown</h2>
+        </div>
+        <div class="priority-bars" id="priorityBars">
+          <!-- filled by JS -->
+        </div>
+      </section>
+
+      <!-- Recent tasks preview -->
+      <section class="card recent-card" aria-labelledby="recent-heading">
+        <div class="card-head">
+          <h2 id="recent-heading">Recent tasks</h2>
+          <a href="tasks.html" class="link-quiet">View all →</a>
+        </div>
+        <ul class="preview-list" id="previewList">
+          <!-- filled by JS -->
+        </ul>
+      </section>
+
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>TaskFlow</p>
+  </footer>
+
+</div>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 58;
+
+  const progressRing = document.getElementById('progressRing');
+  const progressPercent = document.getElementById('progressPercent');
+  const statsSummary = document.getElementById('statsSummary');
+  const metricTotal = document.getElementById('metricTotal');
+  const metricActive = document.getElementById('metricActive');
+  const metricDone = document.getElementById('metricDone');
+  const metricHigh = document.getElementById('metricHigh');
+  const priorityBars = document.getElementById('priorityBars');
+  const previewList = document.getElementById('previewList');
+
+  function render() {
+    const tasks = TaskStore.getAll();
+    const s = TaskStore.stats(tasks);
+
+    // Progress ring
+    const offset = RING_CIRCUMFERENCE - (RING_CIRCUMFERENCE * s.pct) / 100;
+    progressRing.setAttribute('stroke-dasharray', RING_CIRCUMFERENCE.toFixed(1));
+    progressRing.setAttribute('stroke-dashoffset', offset.toFixed(1));
+    progressPercent.textContent = s.pct + '%';
+    statsSummary.textContent = s.total === 0
+      ? 'No tasks yet — add your first one to get started.'
+      : `${s.done} of ${s.total} task${s.total === 1 ? '' : 's'} complete.`;
+
+    // Metric tiles
+    metricTotal.textContent = s.total;
+    metricActive.textContent = s.active;
+    metricDone.textContent = s.done;
+    metricHigh.textContent = s.byPriority.high;
+
+    // Priority bars
+    priorityBars.innerHTML = '';
+    ['high', 'medium', 'low'].forEach(p => {
+      const count = s.byPriority[p];
+      const pct = s.total === 0 ? 0 : Math.round((count / s.total) * 100);
+      const row = document.createElement('div');
+      row.className = 'priority-bar-row';
+      row.innerHTML = `
+        <span class="pb-label" style="text-transform:capitalize;">${p}</span>
+        <span class="priority-bar-track"><span class="priority-bar-fill ${p}" style="width:${pct}%"></span></span>
+        <span class="pb-count">${count}</span>
+      `;
+      priorityBars.appendChild(row);
+    });
+
+    // Recent tasks preview (latest 5)
+    previewList.innerHTML = '';
+    if (tasks.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'preview-item';
+      li.textContent = 'No tasks yet.';
+      previewList.appendChild(li);
+    } else {
+      tasks.slice(0, 5).forEach(t => {
+        const li = document.createElement('li');
+        li.className = 'preview-item' + (t.done ? ' is-done' : '');
+        li.innerHTML = `
+          <span class="dot ${t.priority}" aria-hidden="true"></span>
+          <span class="title">${escapeHtml(t.title)}</span>
+        `;
+        previewList.appendChild(li);
+      });
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  render();
+})();
+</script>
+
+</body>
+</html>
